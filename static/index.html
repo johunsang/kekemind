@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🧠 KekeMind — 내 머릿속을 브라우저에</title>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Pretendard", sans-serif;
+         max-width: 1100px; margin: 0 auto; padding: 20px; background: #f5f5f7; color: #1d1d1f; }
+  h1 { font-size: 30px; margin: 0 0 4px; }
+  h1 .ver { color: #999; font-size: 14px; font-weight: normal; }
+  .subtitle { color: #666; margin-bottom: 16px; font-size: 14px; }
+  .stats { background: #fff8dc; padding: 10px 14px; border-radius: 8px;
+           font-size: 13px; margin-bottom: 16px; display: flex; justify-content: space-between; }
+  .privacy-badge { background: #d4edda; color: #155724; padding: 2px 10px;
+                   border-radius: 12px; font-size: 11px; font-weight: 600; }
+  .tabs { display: flex; gap: 2px; border-bottom: 2px solid #ddd; margin-bottom: 20px;
+          overflow-x: auto; flex-wrap: nowrap; }
+  .tab { padding: 12px 18px; cursor: pointer; border: none; background: none; font-size: 14px;
+         color: #666; border-bottom: 3px solid transparent; margin-bottom: -2px;
+         white-space: nowrap; }
+  .tab.active { color: #0066cc; border-bottom-color: #0066cc; font-weight: 600; }
+  .panel { display: none; background: white; padding: 24px; border-radius: 12px;
+           box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+  .panel.active { display: block; }
+  textarea, input[type=text], input[type=number], select {
+    width: 100%; padding: 12px; font-size: 14px; border: 1px solid #ccc;
+    border-radius: 8px; font-family: inherit;
+  }
+  textarea { resize: vertical; min-height: 100px; }
+  textarea:focus, input:focus, select:focus { border-color: #0066cc; outline: none; }
+  label { display: block; font-weight: 600; margin: 12px 0 6px; font-size: 13px; }
+  button { padding: 10px 22px; background: #0066cc; color: white; border: none;
+           border-radius: 8px; font-size: 14px; cursor: pointer; font-weight: 600; margin-top: 12px; }
+  button:hover { background: #0052a3; }
+  button.danger { background: #dc3545; }
+  button.danger:hover { background: #a82834; }
+  button.secondary { background: #f0f0f0; color: #333; }
+  button.secondary:hover { background: #e0e0e0; }
+  button.small { padding: 5px 12px; font-size: 12px; }
+  .memory-item { padding: 14px; margin: 10px 0; background: #f8f9fb; border-radius: 8px;
+                 border-left: 4px solid #0066cc; }
+  .memory-item .head { display: flex; justify-content: space-between; margin-bottom: 6px;
+                       font-size: 11px; color: #888; }
+  .memory-item .score { background: #0066cc; color: white; padding: 2px 10px;
+                        border-radius: 12px; font-size: 11px; font-weight: 600; }
+  .memory-item .text { font-size: 14px; line-height: 1.55; white-space: pre-wrap; word-break: break-word; }
+  .tag { display: inline-block; padding: 2px 8px; background: #e8f4ff; color: #0066cc;
+         border-radius: 8px; font-size: 11px; margin: 2px 4px 2px 0; }
+  .tag.cat { background: #e7f3e7; color: #2a6f2a; }
+  .tag.auto { background: #fff3cd; color: #856404; }
+  .info { background: #e8f4ff; padding: 10px 14px; border-radius: 8px; font-size: 13px; margin: 12px 0; }
+  .warning { background: #fff3cd; padding: 10px 14px; border-radius: 8px; font-size: 13px; margin: 12px 0; }
+  .empty { text-align: center; color: #888; padding: 40px; }
+  .suggestion { display: inline-block; padding: 5px 12px; background: #f0f0f0;
+                border: 1px solid #ddd; border-radius: 14px; cursor: pointer;
+                font-size: 12px; margin: 2px; }
+  .suggestion:hover { background: #e0e0e0; }
+  .suggestion.selected { background: #0066cc; color: white; }
+  .cluster-card { padding: 14px; background: white; border: 1px solid #e0e0e0;
+                  border-radius: 8px; margin: 10px 0; }
+  .cluster-head { display: flex; justify-content: space-between; align-items: center; }
+  .cluster-title { font-weight: 600; }
+  .cluster-size { background: #0066cc; color: white; padding: 2px 10px;
+                  border-radius: 12px; font-size: 11px; }
+  .cluster-rep { font-size: 13px; color: #555; margin: 8px 0; }
+  .timing { color: #888; font-size: 11px; margin-top: 12px; text-align: right; }
+  .preset { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+  .preset-btn { padding: 6px 12px; background: #f0f0f0; border: 1px solid #ddd;
+                border-radius: 14px; font-size: 12px; cursor: pointer; }
+  .preset-btn:hover { background: #e0e0e0; }
+  .period-tabs { display: flex; gap: 4px; margin-bottom: 12px; }
+  .period-tabs button { background: #eee; color: #333; padding: 6px 14px; font-size: 12px;
+                        border-radius: 14px; margin: 0; font-weight: normal; }
+  .period-tabs button.active { background: #0066cc; color: white; font-weight: 600; }
+</style>
+</head>
+<body>
+
+<h1>🧠 KekeMind <span class="ver">v0.1</span></h1>
+<div class="subtitle">내 머릿속의 모든 것을 브라우저에. AI가 자동으로 분류·태그·검색해드립니다.</div>
+
+<div class="stats" id="stats">
+  <div>로딩 중...</div>
+  <span class="privacy-badge">🔒 100% 로컬 저장</span>
+</div>
+
+<div class="tabs">
+  <button class="tab active" onclick="switchTab('add', event)">💾 저장</button>
+  <button class="tab" onclick="switchTab('recall', event)">🔍 회상</button>
+  <button class="tab" onclick="switchTab('journal', event)">📅 일지</button>
+  <button class="tab" onclick="switchTab('patterns', event)">🔥 자주 쓰는 주제</button>
+  <button class="tab" onclick="switchTab('list', event)">📂 전체 목록</button>
+  <button class="tab" onclick="switchTab('settings', event)">⚙️ 설정</button>
+</div>
+
+<!-- 1. 저장 -->
+<div id="add" class="panel active">
+  <label>오늘은 무엇을 기억하실래요?</label>
+  <textarea id="newText" placeholder="예: 오늘 김부장님과 미팅. Q3 신제품 출시 12월 확정. 마케팅과 사전 협의 필요."
+            oninput="onTextChange()"></textarea>
+
+  <div id="autoSuggestions" style="display:none">
+    <label style="margin-top:8px">🤖 AI 자동 추천 카테고리</label>
+    <div id="suggestedCats"></div>
+    <label style="margin-top:8px">🏷️ AI 자동 추천 태그</label>
+    <div id="suggestedTags"></div>
+  </div>
+
+  <label>추가 태그 (콤마 구분)</label>
+  <input type="text" id="newTags" placeholder="예: 미팅, 김부장, Q3"/>
+
+  <label>카테고리</label>
+  <select id="newCategory"><option value="">-- 자동 분류 --</option></select>
+
+  <button onclick="addMemory()">💾 저장</button>
+  <button class="secondary small" onclick="seedSample()">샘플 5개 추가</button>
+  <div class="info">⚡ 입력하는 동안 AI가 자동으로 카테고리/태그를 제안합니다 (500ms 디바운스). 데이터는 브라우저 IndexedDB에만 저장됩니다.</div>
+</div>
+
+<!-- 2. 회상 -->
+<div id="recall" class="panel">
+  <label>자연어로 과거 기억 찾기 — "내가 머했지?"</label>
+  <input type="text" id="recallQuery" placeholder="예: 지난주 김부장 얘기, 어제 본 영화 뭐였더라, 출시 일정..." autocomplete="off"/>
+  <div class="preset">
+    <button class="preset-btn" onclick="setRecall('이번 주에 있었던 회의')">이번 주 회의</button>
+    <button class="preset-btn" onclick="setRecall('최근에 본 영화')">최근 영화</button>
+    <button class="preset-btn" onclick="setRecall('가본 맛집')">맛집 기록</button>
+    <button class="preset-btn" onclick="setRecall('해야 할 일')">할 일</button>
+  </div>
+  <label>Top-K</label>
+  <input type="number" id="recallTopK" value="5" min="1" max="20"/>
+  <button onclick="doRecall()">🔍 회상하기</button>
+  <div id="recallResults"></div>
+</div>
+
+<!-- 3. 일지 -->
+<div id="journal" class="panel">
+  <h3 style="margin-top:0">📅 자동 일지 — 시간 범위 메모 자동 요약</h3>
+  <div class="period-tabs">
+    <button class="active" onclick="setPeriod('today', event)">오늘</button>
+    <button onclick="setPeriod('week', event)">이번 주</button>
+    <button onclick="setPeriod('month', event)">이번 달</button>
+    <button onclick="setPeriod('year', event)">올해</button>
+    <button onclick="setPeriod('all', event)">전체</button>
+  </div>
+  <label>요약 문장 수</label>
+  <input type="number" id="journalN" value="5" min="1" max="20"/>
+  <button onclick="generateJournal()">📰 자동 일지 생성</button>
+  <div id="journalResults"></div>
+</div>
+
+<!-- 4. 자주 쓰는 주제 -->
+<div id="patterns" class="panel">
+  <h3 style="margin-top:0">🔥 자주 쓰는 주제 — 비슷한 메모 자동 그룹화</h3>
+  <label>몇 개 그룹으로 나눌까요?</label>
+  <input type="number" id="nClusters" value="6" min="2" max="20"/>
+  <button onclick="findPatterns()">🔍 패턴 발견</button>
+  <div id="patternsResults"></div>
+  <div class="info">💡 알고리즘: 모든 메모 임베딩을 KMeans로 클러스터링 → 각 그룹의 대표 메모 + 빈도 키워드 추출</div>
+</div>
+
+<!-- 5. 전체 목록 -->
+<div id="list" class="panel">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+    <strong>최근 저장 순</strong>
+    <button class="danger small" onclick="clearAll()">⚠️ 전체 삭제</button>
+  </div>
+  <div id="allList"></div>
+</div>
+
+<!-- 6. 설정 -->
+<div id="settings" class="panel">
+  <h3 style="margin-top:0">⚙️ 설정 & 백업</h3>
+  <label>JSON 내보내기 (백업 / 디바이스 이동)</label>
+  <button onclick="exportData()">⬇️ 내보내기 (.json)</button>
+  <label style="margin-top:16px">JSON 가져오기</label>
+  <input type="file" id="importFile" accept=".json"/>
+  <button onclick="importData()">⬆️ 가져오기</button>
+  <hr style="margin:24px 0;border:none;border-top:1px solid #eee"/>
+  <h4>모델 정보</h4>
+  <div id="modelInfo" style="font-size:13px;color:#666"></div>
+  <div class="info">KekeMind는 데이터를 절대 외부 서버에 저장하지 않습니다. 임베딩 추출만 서버에서 처리하고, 모든 텍스트/벡터는 브라우저 IndexedDB에 저장됩니다.</div>
+</div>
+
+<script>
+// ===== IndexedDB =====
+let db;
+const DB_NAME = "kekemind";
+const STORE = "memories";
+
+function openDB() {
+  return new Promise((resolve, reject) => {
+    const r = indexedDB.open(DB_NAME, 1);
+    r.onupgradeneeded = e => {
+      const d = e.target.result;
+      if (!d.objectStoreNames.contains(STORE)) {
+        const s = d.createObjectStore(STORE, {keyPath: "id", autoIncrement: true});
+        s.createIndex("created", "created");
+      }
+    };
+    r.onsuccess = e => resolve(e.target.result);
+    r.onerror = e => reject(e.target.error);
+  });
+}
+
+const tx = mode => db.transaction(STORE, mode).objectStore(STORE);
+const addToDB = item => new Promise((res, rej) => { const r = tx("readwrite").add(item); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+const getAll = () => new Promise((res, rej) => { const r = tx("readonly").getAll(); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+const delDB = id => new Promise((res, rej) => { const r = tx("readwrite").delete(id); r.onsuccess = () => res(); r.onerror = () => rej(r.error); });
+const clearDB = () => new Promise((res, rej) => { const r = tx("readwrite").clear(); r.onsuccess = () => res(); r.onerror = () => rej(r.error); });
+
+// ===== API 호출 =====
+async function api(path, body) {
+  const r = await fetch(path, {method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify(body)});
+  return r.json();
+}
+
+// ===== UI =====
+function switchTab(name, event) {
+  document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+  document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+  event.target.classList.add("active");
+  document.getElementById(name).classList.add("active");
+  if (name === "list") renderAll();
+  if (name === "settings") loadSettings();
+}
+
+async function updateStats() {
+  const all = await getAll();
+  const dim = all[0]?.embedding?.length || "—";
+  document.getElementById("stats").innerHTML = `
+    <div>💾 <strong>${all.length}</strong>개 메모리 · 차원 <strong>${dim}</strong> · 모델 <strong>kor-static-512</strong></div>
+    <span class="privacy-badge">🔒 100% 로컬 저장</span>`;
+}
+
+// ===== 자동 추천 (저장 탭) =====
+let suggestTimer = null;
+let lastSuggestion = null;
+
+function onTextChange() {
+  clearTimeout(suggestTimer);
+  const txt = document.getElementById("newText").value.trim();
+  if (txt.length < 5) { document.getElementById("autoSuggestions").style.display = "none"; return; }
+  suggestTimer = setTimeout(() => autoSuggest(txt), 500);
+}
+
+async function autoSuggest(text) {
+  const r = await api("/api/analyze", {text});
+  lastSuggestion = r;
+  const catHtml = r.suggested_categories.map((c, i) =>
+    `<span class="suggestion ${i===0?'selected':''}" onclick="pickCat('${c.name}', this)">${c.name} <small>(${(c.score*100).toFixed(0)}%)</small></span>`
+  ).join("");
+  document.getElementById("suggestedCats").innerHTML = catHtml || "<small>추천 없음</small>";
+  document.getElementById("suggestedTags").innerHTML = r.suggested_tags.map(t =>
+    `<span class="suggestion" onclick="pickTag('${t}', this)">#${t}</span>`
+  ).join("") || "<small>키워드 없음</small>";
+  document.getElementById("autoSuggestions").style.display = "block";
+  // 자동 선택
+  document.getElementById("newCategory").value = r.suggested_categories[0]?.name || "";
+}
+
+function pickCat(name, el) {
+  document.querySelectorAll("#suggestedCats .suggestion").forEach(s => s.classList.remove("selected"));
+  el.classList.add("selected");
+  document.getElementById("newCategory").value = name;
+}
+
+function pickTag(t, el) {
+  el.classList.toggle("selected");
+  const cur = document.getElementById("newTags").value.split(",").map(s => s.trim()).filter(Boolean);
+  if (el.classList.contains("selected")) {
+    if (!cur.includes(t)) cur.push(t);
+  } else {
+    const i = cur.indexOf(t); if (i >= 0) cur.splice(i, 1);
+  }
+  document.getElementById("newTags").value = cur.join(", ");
+}
+
+async function addMemory() {
+  const text = document.getElementById("newText").value.trim();
+  if (!text) return alert("내용을 입력하세요");
+  const tags = document.getElementById("newTags").value.split(",").map(t => t.trim()).filter(Boolean);
+  const category = document.getElementById("newCategory").value || null;
+
+  let embedding;
+  if (lastSuggestion && lastSuggestion.embedding) {
+    embedding = lastSuggestion.embedding;
+  } else {
+    const r = await api("/api/analyze", {text});
+    embedding = r.embedding;
+  }
+
+  await addToDB({text, tags, category, embedding, created: Date.now()});
+  document.getElementById("newText").value = "";
+  document.getElementById("newTags").value = "";
+  document.getElementById("newCategory").value = "";
+  document.getElementById("autoSuggestions").style.display = "none";
+  lastSuggestion = null;
+  await updateStats();
+}
+
+async function seedSample() {
+  const samples = [
+    "오늘 김부장님과 미팅. Q3 신제품 출시 일정 12월로 확정. 마케팅 팀과 사전 협의 필요.",
+    "어제 본 영화 '오펜하이머' 진짜 좋았음. 놀란 감독 역시 IMAX 70mm 필수.",
+    "파이썬에서 dict.get(key, default) 패턴은 KeyError 없이 안전한 접근. setdefault도 비슷한 용도.",
+    "강남역 4번 출구 '본수제비' 칼국수 진짜 맛집. 다음에 또 가야지.",
+    "전세 계약 연장 만료일 2026년 3월 15일. 두 달 전까지 갱신 의사 통보 해야 함.",
+    "OKR Q2 진행 회의. 매출 목표 120% 달성 중. 김부장이 마케팅 예산 추가 요청.",
+    "왓챠 '폭싹 속았수다' 정말 좋다. 한국 정서 잘 살림.",
+    "리액트 useEffect 의존성 배열 누락하면 무한 루프 위험. ESLint 룰 필수.",
+    "강남역 근처 '미스터쉐프' 스테이크 가성비 좋음. 데이트 코스 추천.",
+    "건강검진 예약 12월 첫째 주. 공복 8시간 필수.",
+  ];
+  for (const t of samples) {
+    const r = await api("/api/analyze", {text: t});
+    await addToDB({text: t, tags: r.suggested_tags, category: r.suggested_categories[0]?.name,
+                   embedding: r.embedding, created: Date.now() + Math.random()*1000});
+  }
+  await updateStats();
+  alert(`샘플 ${samples.length}개 추가됨 (AI 자동 분류 적용)`);
+}
+
+// ===== 회상 =====
+function setRecall(q) { document.getElementById("recallQuery").value = q; doRecall(); }
+
+async function doRecall() {
+  const q = document.getElementById("recallQuery").value.trim();
+  const k = parseInt(document.getElementById("recallTopK").value);
+  if (!q) return;
+  const t0 = performance.now();
+  const r = await api("/api/recall", {query: q});
+  const t_embed = performance.now() - t0;
+  const all = await getAll();
+  const t1 = performance.now();
+  const qe = r.query_embedding;
+  const scored = all.map(m => ({...m, score: cosine(qe, m.embedding)}));
+  scored.sort((a, b) => b.score - a.score);
+  const top = scored.slice(0, k);
+  const t_search = performance.now() - t1;
+  let html = `<div class="timing">⚡ 임베딩 ${t_embed.toFixed(0)}ms + 검색 ${t_search.toFixed(1)}ms · ${all.length}개 중 Top-${k}</div>`;
+  if (!top.length) html += '<div class="empty">저장된 메모리가 없습니다.</div>';
+  top.forEach(m => html += renderMemoryItem(m, true));
+  document.getElementById("recallResults").innerHTML = html;
+}
+
+function cosine(a, b) { let s = 0; for (let i = 0; i < a.length; i++) s += a[i]*b[i]; return s; }
+
+// ===== 일지 =====
+let currentPeriod = "today";
+function setPeriod(p, event) {
+  currentPeriod = p;
+  document.querySelectorAll(".period-tabs button").forEach(b => b.classList.remove("active"));
+  event.target.classList.add("active");
+}
+
+function periodStart(p) {
+  const d = new Date();
+  if (p === "today") { d.setHours(0,0,0,0); return d.getTime(); }
+  if (p === "week") { d.setDate(d.getDate() - d.getDay()); d.setHours(0,0,0,0); return d.getTime(); }
+  if (p === "month") { d.setDate(1); d.setHours(0,0,0,0); return d.getTime(); }
+  if (p === "year") { d.setMonth(0, 1); d.setHours(0,0,0,0); return d.getTime(); }
+  return 0;
+}
+
+async function generateJournal() {
+  const all = await getAll();
+  const start = periodStart(currentPeriod);
+  const filtered = all.filter(m => m.created >= start);
+  const n = parseInt(document.getElementById("journalN").value);
+  if (!filtered.length) {
+    document.getElementById("journalResults").innerHTML = '<div class="empty">해당 기간에 저장된 메모리가 없습니다.</div>';
+    return;
+  }
+  const r = await api("/api/summarize", {
+    texts: filtered.map(m => m.text),
+    embeddings: filtered.map(m => m.embedding),
+    n_sentences: n,
+    period_label: currentPeriod,
+  });
+  let html = `<div class="info">📊 ${filtered.length}개 메모 중 핵심 ${r.summary.length}개</div>`;
+  r.summary.forEach((s, i) => {
+    html += `<div class="memory-item">
+      <div class="head"><span>핵심 ${i+1}</span><span class="score">${s.score.toFixed(3)}</span></div>
+      <div class="text">${escape(s.text)}</div>
+    </div>`;
+  });
+  html += `<div class="timing">⚡ ${r.elapsed_ms.toFixed(0)}ms</div>`;
+  document.getElementById("journalResults").innerHTML = html;
+}
+
+// ===== 패턴 =====
+async function findPatterns() {
+  const all = await getAll();
+  if (all.length < 4) {
+    document.getElementById("patternsResults").innerHTML = '<div class="empty">메모리가 너무 적습니다. (최소 4개 권장)</div>';
+    return;
+  }
+  const n_clusters = parseInt(document.getElementById("nClusters").value);
+  const r = await api("/api/patterns", {
+    texts: all.map(m => m.text),
+    embeddings: all.map(m => m.embedding),
+    n_clusters,
+  });
+  let html = `<div class="info">${r.n_total}개 메모리 → ${r.clusters.length}개 그룹 발견</div>`;
+  r.clusters.forEach((c, i) => {
+    html += `<div class="cluster-card">
+      <div class="cluster-head">
+        <span class="cluster-title">그룹 ${i+1}</span>
+        <span class="cluster-size">${c.size}개</span>
+      </div>
+      <div>${c.keywords.map(k => `<span class="tag auto">#${k}</span>`).join("")}</div>
+      <div class="cluster-rep">📌 ${escape(c.representative)}</div>
+    </div>`;
+  });
+  html += `<div class="timing">⚡ ${r.elapsed_ms.toFixed(0)}ms</div>`;
+  document.getElementById("patternsResults").innerHTML = html;
+}
+
+// ===== 전체 목록 =====
+async function renderAll() {
+  const all = await getAll();
+  all.sort((a, b) => b.created - a.created);
+  if (!all.length) {
+    document.getElementById("allList").innerHTML = '<div class="empty">저장된 메모리가 없습니다.</div>';
+    return;
+  }
+  document.getElementById("allList").innerHTML = all.map(m => renderMemoryItem(m, false, true)).join("");
+}
+
+function renderMemoryItem(m, showScore, showDelete) {
+  const date = new Date(m.created).toLocaleString("ko-KR");
+  const tags = (m.tags || []).map(t => `<span class="tag">#${t}</span>`).join("");
+  const cat = m.category ? `<span class="tag cat">${m.category}</span>` : "";
+  const scoreHtml = showScore && m.score !== undefined ? `<span class="score">${m.score.toFixed(3)}</span>` : "";
+  const del = showDelete ? `<span style="margin-left:auto;cursor:pointer;color:#999" onclick="del(${m.id})">🗑️</span>` : "";
+  return `<div class="memory-item">
+    <div class="head"><span>${date} ${cat}</span>${scoreHtml}${del}</div>
+    <div class="text">${escape(m.text)}</div>
+    <div>${tags}</div>
+  </div>`;
+}
+
+async function del(id) {
+  if (!confirm("삭제하시겠어요?")) return;
+  await delDB(id); await renderAll(); await updateStats();
+}
+
+async function clearAll() {
+  if (!confirm("⚠️ 모든 메모리를 영구 삭제합니다.")) return;
+  await clearDB(); await renderAll(); await updateStats();
+}
+
+// ===== 설정 =====
+async function loadSettings() {
+  const r = await fetch("/api/info"); const d = await r.json();
+  document.getElementById("modelInfo").innerHTML =
+    `모델: ${d.model}<br/>차원: ${d.dim}<br/>버전: ${d.version}<br/>지원 카테고리: ${d.categories.join(", ")}`;
+}
+
+async function exportData() {
+  const all = await getAll();
+  const blob = new Blob([JSON.stringify(all, null, 2)], {type: "application/json"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `kekemind_${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+}
+
+async function importData() {
+  const f = document.getElementById("importFile").files[0];
+  if (!f) return alert("파일 선택!");
+  const items = JSON.parse(await f.text());
+  for (const it of items) { delete it.id; await addToDB(it); }
+  await updateStats(); alert(`${items.length}개 가져옴`);
+}
+
+function escape(s) { return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+
+// 카테고리 옵션 채우기
+fetch("/api/info").then(r => r.json()).then(d => {
+  const sel = document.getElementById("newCategory");
+  d.categories.forEach(c => {
+    const opt = document.createElement("option");
+    opt.value = c; opt.textContent = c;
+    sel.appendChild(opt);
+  });
+});
+
+// 초기화
+openDB().then(d => { db = d; updateStats(); });
+</script>
+</body>
+</html>
